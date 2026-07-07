@@ -978,7 +978,6 @@ export -f bts_fetch
 bts_get()
 {
     [ "${BTS_STEP_TAG:-}" ] || bts_F "\`bts_get\` called out of step context"
-    local DOWNLOAD_DIR=${BTS_DOWNLOAD_DIR:-"${BTS_WORK_DIR}/.${BTS_APP_ID}._download"}/"${BTS_STEP_TAG}"
 	local url="$1"
 	shift
 	bts_T "get ${url}"
@@ -1015,7 +1014,7 @@ bts_get()
 	[ "${BTS_NO_CLEAN:-}" ] || BTS_CLEAN_LIST=${BTS_CLEAN_LIST:+"${BTS_CLEAN_LIST} "}"${PWD}"
 
     #
-    # Clone or download to current directory DOWNLOAD_DIR
+    # Clone or download to current directory BTS_GET_CURRENT_DOWNLOAD_DIR
     #
     # TODO: rework
 	if [ "${SCHEME}" = "git" ] || egrep -iqs '\.(git)$' <<< "${file}"
