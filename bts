@@ -585,6 +585,7 @@ bts_end()
     local LAST_RC_=$?
     BTS_END_CALL_COUNT_=${BTS_END_CALL_COUNT_:-0}
     export BTS_END_CALL_COUNT_=$(( BTS_END_CALL_COUNT_ + 1 ))
+    local BTS_STEP_ID=${BTS_STEP_ID:-0}
     #
     # If ones counts steps only, output the count to the file and exit.
     #
