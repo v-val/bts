@@ -144,8 +144,9 @@ export -f bts_step_is_in_progress_
 # Check whether step was successfully completed
 # Return true if step was entered and successfully completed once ; false otherwise
 bts_step_is_done_() {
-    [ "${BUILD_STEP_FILE:-}" ] || bts_F "\`bts_step_is_done_\`: required var. BUILD_STEP_FILE unset"
-    bts_T "bts_step_is_done_: ${BTS_STEP_ID:-0} -a -f ${BUILD_STEP_FILE}"
+    local F_="\`bts_step_is_done_\`"
+    [ "${BUILD_STEP_FILE:-}" ] || bts_F "${F_} required var. BUILD_STEP_FILE unset"
+    bts_T "${F_} ${BTS_STEP_ID:-0} -a -f ${BUILD_STEP_FILE}"
     [ "${BTS_STEP_ID:-0}" -a -f "${BUILD_STEP_FILE}" ]
 }
 
@@ -665,16 +666,17 @@ trap bts_end EXIT ERR
 # NB: OS-specific
 bts_pkg()
 {
+    local F_='`bts_pkg`'
     BTS_PKG_REPORT=${BTS_PKG_REPORT:-${BTS_WORK_DIR}/.${BTS_APP_ID}._pkg}
 	case "${BTS_OS_FAMILY}" in
 	"${BTS_OS_FAMILY_EL}")
         if bts_os_is_EL8
         then
-            bts_T "\`bts_pkg\` command: ${BTS_SUDO:-} dnf -y \"$@\""
+            bts_T "${F_} command: ${BTS_SUDO:-} dnf -y \"$@\""
             ${BTS_SUDO:-} dnf -y "$@"
         elif bts_os_is_EL7
         then
-            bts_T "\`bts_pkg\` command: ${BTS_SUDO:-} yum -y \"$@\""
+            bts_T "${F_} command: ${BTS_SUDO:-} yum -y \"$@\""
             ${BTS_SUDO:-} yum -y "$@"
         else
             bts_F "Unsupported OS family '${BTS_OS_FAMILY_GENERATION}'"
@@ -682,16 +684,16 @@ bts_pkg()
         # Log package installation
         if grep -iqsF "$@" "${BTS_PKG_REPORT}"
         then
-            bts_T "\`bts_pkg\` record for \"$@\" exists already"
+            bts_T "${F_} record for \"$@\" exists already"
         else
             echo "$@" >> "${BTS_PKG_REPORT}"
-            bts_T "\`bts_pkg\` recorded \"$@\""
+            bts_T "${F_} recorded \"$@\""
         fi
         ;;
     cygwin)
         if ! command -v apt-cyg >/dev/null 2>&1
         then
-            bts_N "apt-cyg missing"
+            bts_N "${F_} apt-cyg missing"
             curl -${BTS_CURL_PROGRESS_FLAG_}nLO https://raw.githubusercontent.com/transcode-open/apt-cyg/master/apt-cyg
             if [ ! -d ~/exec ]
             then
@@ -699,7 +701,7 @@ bts_pkg()
                 export PATH=~/exec:${PATH}
             fi
             install apt-cyg ~/exec
-            bts_N "apt-cyg installed as $(command -v apt-cyg)"
+            bts_N "${F_} apt-cyg installed as $(command -v apt-cyg)"
         fi
         apt-cyg "$@"
         ;;
@@ -980,7 +982,8 @@ bts_get()
     [ "${BTS_STEP_TAG:-}" ] || bts_F "\`bts_get\` called out of step context"
 	local url="$1"
 	shift
-	bts_T "get ${url}"
+	local F_="\`get\`"
+	bts_T "${F_} ${url}"
 	# Many URL end with source code archive file
 	# In other cases "file" would be repository name
 	local file="${url}"
@@ -990,7 +993,7 @@ bts_get()
 	file=${file##*/}
 	# Drop query string
 	file=$(perl -pe 's,[?&].*$,,' <<< "${file}")
-	bts_T "get assume result '${file}'"
+	bts_T "${F_} result expected '${file}'"
 	# For CVS repo passed as separate arg
 	local dir
 	# bts_extract_dir
@@ -1010,7 +1013,7 @@ bts_get()
 	[ -d "${BTS_GET_CURRENT_DOWNLOAD_DIR}" ] || mkdir -p "${BTS_GET_CURRENT_DOWNLOAD_DIR}"
 	pushd . >/dev/null 2>&1
 	cd "${BTS_GET_CURRENT_DOWNLOAD_DIR}"
-	bts_T "\`get\` in '${PWD}'"
+	bts_T "${F_} in '${PWD}'"
 	[ "${BTS_NO_CLEAN:-}" ] || BTS_CLEAN_LIST=${BTS_CLEAN_LIST:+"${BTS_CLEAN_LIST} "}"${PWD}"
 
     #
@@ -1026,7 +1029,11 @@ bts_get()
             dir="${dir}-${TAG}"
             opt_ref_="-b${TAG}"
 		fi
-		[ -d "${dir}" ] || git clone --depth 1 ${opt_ref_} --recurse-submodules "$@" "${url}" "${dir}"
+		if [ -d "${dir}" ] ; then
+		    bts_T "${F_} ${dir} exists, skip \`git clone\`"
+		else
+		    git clone --depth 1 ${opt_ref_} --recurse-submodules "$@" "${url}" "${dir}"
+		fi
 		cd "${dir}"
 	elif [ "${SCHEME}" = "svn" ] || egrep -iqs '^svn://' <<< "${url}"
 	then
@@ -1036,7 +1043,11 @@ bts_get()
 		local SCHEME="svn"
 		[ "${LOCAL_REPO}" ] || bts_F "Schema ${SCHEME} requires LOCAL_REPO to be set"
 		dir="${LOCAL_REPO}"
-		[ -d "${dir}" ] || svn co "${url}" "${LOCAL_REPO}"
+		if [ -d "${dir}" ] ; then
+		    bts_T "${F_} ${dir} exists, skip \`svn co\`"
+		else
+		    svn co "${url}" "${LOCAL_REPO}"
+		fi
 		cd "${dir}"
 	elif [ "${SCHEME}" = "cvs" ] || egrep -iqs '^cvs:/*' <<< "${url}"
 	then
@@ -1053,7 +1064,11 @@ bts_get()
 		local cmd="cvs -z3 -d ${url_} co"
 		[ "${TAG}" ] && cmd+=" -r ${TAG}"
 		cmd+=" ${repo}"
-		[ -d "${dir}" ] || ${cmd}
+		if [ -d "${dir}" ] ; then
+		    bts_T "${F_} ${dir} exists, skip \`cvs checkout\`"
+		else
+		    ${cmd}
+		fi
 		cd "${dir}"
 	elif [ "${SCHEME}" = "rsync" ] ### Invent scheme for rsync ?? || echo "${url}" | egrep -iqs '^cvs:/*'
     then
@@ -1077,13 +1092,15 @@ bts_get()
             archive_type_="tar"
             extract_fn_="bts_untar"
             dir=$(echo "${file}" | perl -pe 's,\.(tar|t(ar\.)?(gz|bz2?|xz))$,,i')
+            bts_T "${F_} guessed top dir once extracted (from tarball): ${dir}"
         elif egrep -iqs '\.zip$' <<< "${file}"
         then
             archive_type_="zip"
             extract_fn_="bts_unzip"
             dir=$(sed -Ee 's,\.zip$,,i' <<< "${file}")
+            bts_T "${F_} guessed top dir once extracted (from ZIP file): ${dir}"
         else
-			bts_D "\`get\` '${file}' doesn't look as archive, fetch without extracting"
+			bts_D "${F_} '${file}' doesn't look as archive, fetch without extracting"
 		fi
         # Archived directory can be overridden
         [ "${ARCHIEVED_DIR:-}" ] && dir="${ARCHIEVED_DIR}" || :
@@ -1093,7 +1110,7 @@ bts_get()
             local LOCAL_COPY_="${BTS_GET_BACKUP_DIR}/${file}"
             if [ -e "${LOCAL_COPY_}" ]
             then
-                bts_D "\`get\` use local copy from \"${BTS_GET_BACKUP_DIR:-}\""
+                bts_D "${F_} use local copy from \"${BTS_GET_BACKUP_DIR:-}\""
                 curl -${BTS_CURL_PROGRESS_FLAG_}O file://"${LOCAL_COPY_}"
             fi
         fi
@@ -1132,15 +1149,15 @@ bts_get()
         #
         if [ "${BTS_NOCD:-}" ]
         then
-            bts_T "\`get\` not changing to extracted directory: BTS_NOCD=${BTS_NOCD}"
+            bts_T "${F_} not changing to extracted directory: BTS_NOCD=${BTS_NOCD}"
         elif [ "${BTS_GET_TOP_DIR:-}" ]
         then
             cd "${BTS_GET_TOP_DIR}"
-            bts_D "\`get\` to BTS_GET_TOP_DIR ${PWD}"
+            bts_D "${F_} to BTS_GET_TOP_DIR ${PWD}"
         elif [ "${BTS_EXTRACT_DIR:-}" -a -d "${BTS_EXTRACT_DIR}" ]
         then
             cd "${BTS_EXTRACT_DIR}"
-	        bts_D "\`get\` to BTS_EXTRACT_DIR ${PWD}"
+	        bts_D "${F_} to BTS_EXTRACT_DIR ${PWD}"
         elif [ "${dir:-}" -a -d "${dir:-}" ]
         then
             cd "${dir}"
