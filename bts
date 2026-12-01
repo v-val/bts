@@ -882,6 +882,16 @@ bts_step()
 	    BTS_STEP_ID=$(( ${BTS_STEP_ID:-0} + 1 ))
 	    BTS_STEP_STARTED_FILE=
 	    return 1
+	elif [ "${BTS_STEP_FILTER_REGEX:-}" ] && ! egrep -qs "${BTS_STEP_FILTER_REGEX:-}" <<< "${BTS_SCOPE_NAME_}"
+	then
+	    # Nothing to do
+	    bts_N "${BTS_STEP_ID:-0} of ${BTS_STEPS_TOTAL_COUNT}: ${BTS_SCOPE_NAME_} - $(bts_text_primary Skip) [filtered]"
+#	    bts_I "Skip [already done]"
+	    BTS_STEP_START_TIME_=
+	    BTS_NSTEPS_SKIPPED_=$(( ${BTS_NSTEPS_SKIPPED_:-0} + 1 ))
+	    BTS_STEP_ID=$(( ${BTS_STEP_ID:-0} + 1 ))
+	    BTS_STEP_STARTED_FILE=
+	    return 1
 	elif bts_step_is_in_progress_
     then
         # Set step as done
