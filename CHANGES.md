@@ -1,4 +1,11 @@
 # Changes
+
+## 2026 December 1
+
+Auto-determine top dir after extracting from archive (if no hints provided).
+
+Add steps filtering via setting BTS_STEP_FILTER_REGEX to [extended] regular expression.
+
 ## 2025 August 7
 Added decorative changes, such as inclusion of recipe total step count
 to the diagnostics next to id of the current step etc.
