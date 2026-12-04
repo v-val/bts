@@ -882,7 +882,7 @@ bts_step()
 	    BTS_STEP_ID=$(( ${BTS_STEP_ID:-0} + 1 ))
 	    BTS_STEP_STARTED_FILE=
 	    return 1
-	elif [ "${BTS_STEP_FILTER_REGEX:-}" ] && ! egrep -qs "${BTS_STEP_FILTER_REGEX:-}" <<< "${BTS_SCOPE_NAME_}"
+	elif [ -z "${BTS_STEP_MANDATORY_:-}" -a "${BTS_STEP_FILTER_REGEX:-}" ] && ! egrep -qs "${BTS_STEP_FILTER_REGEX:-}" <<< "${BTS_SCOPE_NAME_}"
 	then
 	    # Nothing to do
 	    bts_N "${BTS_STEP_ID:-0} of ${BTS_STEPS_TOTAL_COUNT}: ${BTS_SCOPE_NAME_} - $(bts_text_primary Skip) [filtered]"
@@ -927,6 +927,12 @@ bts_step()
 	return 0
 }
 export -f bts_step
+
+
+bts_mandatory_step() {
+    BTS_STEP_MANDATORY_=Y bts_step "$@"
+}
+export -f bts_mandatory_step
 
 
 bts_build_dir()
