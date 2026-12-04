@@ -1,5 +1,11 @@
 # Changes
 
+Add mandatory steps (with `bts_mandatory_step`) that ignore filter.
+
+Add downloads helper ("BTS_RESERVER").
+When set, downloads try reserver URL first.
+If not available, download uses original URL and makes a backup to reserver.  
+
 ## 2026 December 1
 
 Auto-determine top dir after extracting from archive (if no hints provided).
